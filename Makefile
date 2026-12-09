@@ -33,7 +33,7 @@ $(BIN_DIR):
 	mkdir -p $(BIN_DIR)
 
 $(BUILD_DIR)/%.o: src/%.c | $(BUILD_DIR)
-	$(CC) $(CFLAGS) -c $< -o $@
+	$(CC) $(CFLAGS) -MMD -MP -c $< -o $@
 
 $(TARGET_LIB): $(OBJECTS) | $(LIB_DIR)
 	$(CC) $(SHARED_FLAG) $(OBJECTS) -o $@
@@ -61,3 +61,5 @@ help:
 	@echo "  test     - Run complete multi-language test suite"
 	@echo "  lint     - Enforce zero em dash typography invariant"
 	@echo "  clean    - Remove build artifacts and binary trees"
+
+-include $(OBJECTS:.o=.d)
