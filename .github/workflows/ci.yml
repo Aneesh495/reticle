@@ -32,6 +32,14 @@ jobs:
         run: |
           make all
 
+      - name: Verify a header edit invalidates the fastpath object
+        run: |
+          sleep 1
+          touch include/reticle/fastpath.h
+          status=0
+          make -q build/fastpath.o || status=$?
+          test "$status" -eq 1
+
       - name: Run C17 fastpath unit tests
         run: |
           make test-c
