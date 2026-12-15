@@ -8,6 +8,7 @@ conformance testing, benchmarks, and typography linting.
 from __future__ import annotations
 
 import argparse
+import math
 import os
 import subprocess
 import sys
@@ -77,6 +78,20 @@ def cmd_lint(args: argparse.Namespace) -> int:
     return subprocess.run([sys.executable, os.path.join(repo_root, "tools", "lint_no_em_dash.py")]).returncode
 
 
+def positive_int(value: str) -> int:
+    number = int(value)
+    if number <= 0:
+        raise argparse.ArgumentTypeError("expected a positive integer")
+    return number
+
+
+def positive_finite_float(value: str) -> float:
+    number = float(value)
+    if not math.isfinite(number) or number <= 0:
+        raise argparse.ArgumentTypeError("expected a finite positive number")
+    return number
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         prog="reticle",
@@ -86,9 +101,9 @@ def main() -> int:
 
     # Subcommand: emulate
     emu_parser = subparsers.add_parser("emulate", help="Run cleanroom fab digital twin simulation")
-    emu_parser.add_argument("steps", type=int, nargs="?", default=100, help="Simulation steps to execute")
-    emu_parser.add_argument("dt", type=float, nargs="?", default=0.5, help="Simulation time step in seconds")
-    emu_parser.add_argument("-i", "--interval", dest="interval", type=int, default=2, help="HUD refresh interval")
+    emu_parser.add_argument("steps", type=positive_int, nargs="?", default=100, help="Simulation steps to execute")
+    emu_parser.add_argument("dt", type=positive_finite_float, nargs="?", default=0.5, help="Simulation time step in seconds")
+    emu_parser.add_argument("-i", "--interval", dest="interval", type=positive_int, default=2, help="HUD refresh interval")
     emu_parser.add_argument("-f", "--fast", dest="fast", action="store_true", help="Run at maximum speed")
     emu_parser.add_argument("-s", "--seed", dest="seed", type=int, default=42, help="Random seed")
     emu_parser.set_defaults(func=cmd_emulate)
