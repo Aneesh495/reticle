@@ -2,6 +2,7 @@
 Integration tests: End-to-end multi-cycle cleanroom fab digital twin simulation.
 """
 
+import random
 import unittest
 import sys
 import os
@@ -13,6 +14,25 @@ from reticle.telemetry import TelemetryPublisher
 
 
 class TestFabSimulation(unittest.TestCase):
+    def test_interleaved_simulations_keep_their_seeded_trajectory(self) -> None:
+        before = random.getstate()
+        solo = CleanroomFabTwin(seed=17)
+        for _ in range(30):
+            solo.step(dt=0.5)
+
+        replay = CleanroomFabTwin(seed=17)
+        other = CleanroomFabTwin(seed=91)
+        for _ in range(30):
+            replay.step(dt=0.5)
+            other.step(dt=0.5)
+        readings = lambda twin: [
+            (tool.chamber_pressure_mtorr, tool.chuck_temp_celsius)
+            for tool in twin.tools.values()
+        ]
+        self.assertEqual(readings(replay), readings(solo))
+        self.assertNotEqual(readings(other), readings(solo))
+        self.assertEqual(random.getstate(), before)
+
     def test_long_run_simulation(self) -> None:
         twin = CleanroomFabTwin(seed=999)
         pub = TelemetryPublisher(twin)
