@@ -99,7 +99,7 @@ class CleanroomFabTwin:
     """Master digital twin coordinating tools, AMHS vehicles, stockers, and lots."""
 
     def __init__(self, seed: int = 42) -> None:
-        random.seed(seed)
+        self._rng = random.Random(seed)
         self.sim_time: float = 0.0
         self.tools: Dict[str, EquipmentTool] = {}
         self.vehicles: List[OHTVehicle] = []
@@ -178,8 +178,8 @@ class CleanroomFabTwin:
                 tool.process_progress += dt
                 self.total_tool_busy_seconds += dt
                 # Dynamic chamber sensor noise
-                tool.chamber_pressure_mtorr = 15.0 + random.uniform(-0.4, 0.4)
-                tool.chuck_temp_celsius = 23.5 + random.uniform(-0.15, 0.15)
+                tool.chamber_pressure_mtorr = 15.0 + self._rng.uniform(-0.4, 0.4)
+                tool.chuck_temp_celsius = 23.5 + self._rng.uniform(-0.15, 0.15)
 
                 if tool.process_progress >= tool.process_duration:
                     tool.state = ToolState.UNLOADING
