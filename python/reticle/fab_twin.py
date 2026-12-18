@@ -222,7 +222,8 @@ class CleanroomFabTwin:
 
         # Step 3: Match pending jobs to idle OHT vehicles
         pending = [j for j in self.jobs if j.status == "PENDING"]
-        idle_vehs = [v for v in self.vehicles if v.state == "IDLE"]
+        # Keep vehicles below the simulated dispatch reserve out of new jobs.
+        idle_vehs = [v for v in self.vehicles if v.state == "IDLE" and v.battery_soc >= 20.0]
 
         for job in pending:
             if idle_vehs:

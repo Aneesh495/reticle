@@ -49,10 +49,20 @@ class TestFaultInjection(unittest.TestCase):
 
     def test_drill_4_vehicle_battery_exhaustion(self) -> None:
         """Drill 4: Vehicle with depleted battery is excluded from dispatch matching."""
-        veh = self.twin.vehicles[0]
-        veh.battery_soc = 12.0  # Below 20.0% cutoff
-        is_eligible = (veh.battery_soc >= 20.0) and (veh.state == "IDLE")
-        self.assertFalse(is_eligible)
+        depleted, ready, *remaining = self.twin.vehicles
+        depleted.battery_soc = 12.0
+        ready.battery_soc = 20.0
+        for vehicle in remaining:
+            vehicle.battery_soc = 19.99
+
+        self.twin.step(dt=0.5)
+
+        self.assertEqual(depleted.state, "IDLE")
+        self.assertIsNone(depleted.assigned_job_id)
+        self.assertEqual(depleted.battery_soc, 12.0)
+        self.assertIsNotNone(ready.assigned_job_id)
+        self.assertEqual(self.twin.jobs[0].assigned_vehicle, ready.vehicle_id)
+        self.assertTrue(all(job.status == "PENDING" for job in self.twin.jobs[1:]))
 
     def test_drill_5_hsms_socket_disconnect_and_reselect(self) -> None:
         """Drill 5: TCP connection reset followed by reconnect and Select.req handshake."""
