@@ -28,6 +28,12 @@ FMT_U1 = 41
 FMT_U2 = 42
 FMT_U4 = 44
 
+# This codec exposes scalar numeric/boolean values, not numeric vectors.
+_SCALAR_WIDTHS = {
+    FMT_BOOLEAN: 1, FMT_U1: 1, FMT_U2: 2, FMT_U4: 4,
+    FMT_I1: 1, FMT_I2: 2, FMT_I4: 4, FMT_F4: 4, FMT_F8: 8,
+}
+
 
 def encode_item_header(fmt_code: int, byte_count: int) -> bytes:
     """Generates the 2, 3, or 4 byte SECS-II item header."""
@@ -134,6 +140,13 @@ def decode_item(buf: bytes, offset: int = 0) -> Tuple[Tuple[str, Any], int]:
         payload_len = (payload_len << 8) | buf[offset]
         offset += 1
 
+    if fmt_code != FMT_LIST:
+        width = _SCALAR_WIDTHS.get(fmt_code)
+        if width is not None and payload_len != width:
+            raise ValueError(f"Unsupported SECS-II scalar length {payload_len} for format {fmt_code} (expected {width})")
+        if offset + payload_len > len(buf):
+            raise ValueError("Buffer underflow reading item payload")
+
     if fmt_code == FMT_LIST:
         items = []
         for _ in range(payload_len):
@@ -142,14 +155,10 @@ def decode_item(buf: bytes, offset: int = 0) -> Tuple[Tuple[str, Any], int]:
         return ("L", items), offset
 
     elif fmt_code == FMT_ASCII:
-        if offset + payload_len > len(buf):
-            raise ValueError("Buffer underflow reading ASCII item payload")
         s = buf[offset : offset + payload_len].decode("ascii", errors="replace")
         return ("A", s), offset + payload_len
 
     elif fmt_code == FMT_BINARY:
-        if offset + payload_len > len(buf):
-            raise ValueError("Buffer underflow reading Binary item payload")
         data = buf[offset : offset + payload_len]
         return ("B", data), offset + payload_len
 

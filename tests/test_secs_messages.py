@@ -76,6 +76,24 @@ class TestSECSMessages(unittest.TestCase):
         self.assertEqual(decoded[1][1], ("U2", 400))
         self.assertEqual(len(decoded[1][2][1]), 2)
 
+    def test_scalar_decoder_enforces_declared_size_and_available_bytes(self):
+        for tag, value, width in (("BOOLEAN", True, 1), ("U1", 5, 1), ("U2", 5, 2),
+                                  ("U4", 5, 4), ("I1", -1, 1), ("I2", -1, 2),
+                                  ("I4", -1, 4), ("F4", 1.0, 4), ("F8", 1.0, 8)):
+            valid = encode_item((tag, value))
+            for declared in (0, width + 1):
+                malformed = bytes([valid[0], declared]) + valid[2:] + b"\x00"
+                with self.subTest(tag=tag, declared=declared), self.assertRaises(ValueError):
+                    decode_item(malformed)
+            with self.subTest(tag=tag, truncated=True), self.assertRaises(ValueError):
+                decode_item(valid[:-1])
+            self.assertEqual(decode_item(valid + encode_item(("A", "next"))), ((tag, value), len(valid)))
+
+    def test_unknown_item_truncation_does_not_advance_past_input(self):
+        with self.assertRaises(ValueError):
+            decode_item(bytes([(63 << 2) | 1, 3, 1]))
+        self.assertEqual(decode_item(bytes([(63 << 2) | 1, 1, 7])), (("RAW", b"\x07"), 3))
+
     def test_sml_formatting(self) -> None:
         sample_item = (
             "L",
